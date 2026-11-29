@@ -255,10 +255,10 @@ var GLESSON = GR ? (GR.lesson_cards||[]).map(function(c){
   return {t:fmt(c.title),warn:fmt(c.watch_out),ex:c.examples.map(function(e){return {p:e.pic,ta:e.ta,en:e.en}})};
 }) : [];
 var GRAMMAR = GR ? (GR.sentences||[]).map(function(g,i){
-  return {id:g.id||('g'+(i+1)), pic:g.pic||'', pre:g.before, post:g.after||'', ok:g.answer, no:g.wrong, en:g.en||'', hint:g.hint||''};
+  return {id:g.id||('g'+(i+1)), pic:g.pic||'', pre:g.before||'', post:g.after||'', ok:g.answer, no:g.wrong, en:g.en||'', hint:g.hint||'', explain:g.explain||'', spell:false};
 }) : [];
 var SPELL = GR ? (GR.spelling||[]).map(function(g,i){
-  return {id:g.id||('s'+(i+1)), pic:g.pic||'', en:g.en||'', ok:g.answer, no:g.wrong};
+  return {id:g.id||('s'+(i+1)), pic:g.pic||'', en:g.en||'', ok:g.answer, no:g.wrong, spell:true};
 }) : [];
 var GRAMMAR_N = (GR&&GR.count)||8;
 var RULE = GR&&GR.rule ? '<div class="hint">'+fmt(GR.rule)+'</div>' : '';
@@ -878,10 +878,10 @@ function roundGrammar(){
   if(GLESSON.length) grammarLesson(ask); else ask();
   function ask(){
     if(!q.length) return endRound('grammar',correct,total);
-    var item=q.shift(), g=item.g, firstTry=true, isSpell=!g.pre; S.cur=g.ok;
+    var item=q.shift(), g=item.g, firstTry=true, isSpell=!!g.spell; S.cur=g.ok;
     var body = isSpell
       ? '<div class="pic">'+g.pic+'</div><p class="sentence">Which spelling is right?<br><span style="font-size:.7em;color:#64748b">'+esc(g.en)+'</span></p>'
-      : '<div class="pic">'+g.pic+'</div><p class="sentence">'+esc(g.pre)+' <span class="blank" id="blank">&nbsp;?&nbsp;</span>'+esc(g.post)+'</p>';
+      : '<div class="pic">'+g.pic+'</div><p class="sentence">'+(g.pre?esc(g.pre)+' ':'')+'<span class="blank" id="blank">&nbsp;?&nbsp;</span>'+(g.post&&!/^[.,!?]/.test(g.post)?' ':'')+esc(g.post)+'</p>';
     var d=screen('<h2>'+grHead()+'</h2>'+progressBar(done,total)+'<div class="card">'+body+'<div class="choices"></div><div id="hintBox"></div></div>','quiz');
     var box=$('.choices',d);
     shuffle([g.ok,g.no]).forEach(function(c){
@@ -893,7 +893,8 @@ function roundGrammar(){
           if(firstTry){ if(!item.again) correct++; if(S.session.mode==='practice'||item.again) clearMissG(g.id); }
           if(!item.again) done++;
           var bl=$('#blank',d); if(bl) bl.textContent=g.ok;
-          good(); speak(isSpell?g.ok:(g.pre+' '+g.ok));
+          good(); speak(isSpell?g.ok:((g.pre?g.pre+' ':'')+g.ok+(g.post?' '+g.post:'')));
+          if(!isSpell&&g.explain) $('#hintBox',d).innerHTML='<div class="hint explain">'+fmt(g.explain)+'</div>';
           var nb=el('button','nextbtn','Next ▶'); nb.id='qNext'; nb.onclick=ask; $('.card',d).appendChild(nb);
         } else {
           b.classList.add('wrong'); b.disabled=true; soft();
